@@ -3,7 +3,6 @@ from airflow import DAG
 from airflow.operators.bash import BashOperator 
 from airflow.operators.python import PythonOperator
 from airflow.operators.empty import EmptyOperator
-from airflow.providers.google.cloud.operators.gcs import GCSCreateBucketOperator
 from airflow.providers.google.cloud.transfers.gcs_to_gcs import GCSToGCSOperator
 from airflow.providers.google.cloud.transfers.gcs_to_bigquery import GCSToBigQueryOperator
 from google.cloud import bigquery
@@ -39,13 +38,14 @@ start_task = EmptyOperator(
 )
 
 # Task 2 : Creation bucket using GCS bucket 
-create_bucket = GCSCreateBucketOperator(
+create_bucket = BashOperator(
     task_id = "create_bucket",
-    bucket_name = "vaarahi-gcp-67-bucket-ts-{{ ds_nodash }}",
-    location = "asia-south1",
-    storage_class = "STANDARD",
-    project_id = PROJECT_ID,
-    gcp_conn_id = GCP_CONN_ID,
+    bash_command=(
+        "gcloud storage buckets create "
+        "gs://vaarahi-gcp-67-bucket-ts-{{ ds_nodash }} "
+        f"--project={PROJECT_ID} --location=asia-south1 "
+        "--default-storage-class=STANDARD"
+    ),
     dag = dag
 )
 
